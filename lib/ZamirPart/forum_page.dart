@@ -27,6 +27,10 @@ class ForumPost {
   int likeCount;
   bool isLiked;
   List<ForumComment> comments;
+  String? tag;
+  bool isPoll;
+  List<String>? pollOptions;
+  bool isVerified;
 
   ForumPost({
     required this.id,
@@ -36,6 +40,10 @@ class ForumPost {
     this.likeCount = 0,
     this.isLiked = false,
     required this.comments,
+    this.tag,
+    this.isPoll = false,
+    this.pollOptions,
+    this.isVerified = false,
   });
 }
 
@@ -56,8 +64,9 @@ class LearnifyApp extends StatelessWidget {
       title: 'Learnify Forum',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2196F3)),
         useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF8F9FE),
       ),
       home: const ForumPage(),
     );
@@ -65,7 +74,7 @@ class LearnifyApp extends StatelessWidget {
 }
 
 // ==========================================
-// 3. FORUM PAGE (Local State Implementation)
+// 3. FORUM PAGE (Redesigned matching PNG)
 // ==========================================
 
 class ForumPage extends StatefulWidget {
@@ -76,105 +85,64 @@ class ForumPage extends StatefulWidget {
 }
 
 class _ForumPageState extends State<ForumPage> {
-  final TextEditingController _postController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
-
+  String _selectedCategory = "All";
   String _searchQuery = "";
 
-  // Dummy current user for "Me" identification
+  final List<String> _categories = ["All", "Academic", "General", "Events"];
+  final List<Map<String, dynamic>> _trendingTopics = [
+    {"icon": Icons.trending_up, "title": "SPM Math Tips"},
+    {"icon": Icons.trending_up, "title": "Scholarship 2025"},
+    {"icon": Icons.trending_up, "title": "Biology Exam"},
+  ];
+
+  // Dummy current user
   final String currentUserName = "Ali bin Ahmad";
 
-  // Local state storage for posts
+  // Dummy data matching the PNG image provided
   final List<ForumPost> _allPosts = [
     ForumPost(
       id: "1",
       author: "Siti Sarah",
-      content: "Siapa tahu cara nak selesaikan Quadratic Equation guna formula?",
-      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      likeCount: 5,
+      content: "Siapa tahu cara nak selesaikan Quadratic Equation guna formula? Discriminant part still confuses me. Any tips?",
+      timestamp: DateTime.now().subtract(const Duration(minutes: 67)), // roughly 1:07 AM
+      likeCount: 15,
+      tag: "HELP WANTED",
+      isVerified: true,
       comments: [
-        ForumComment(
-          id: "c1",
-          author: "Dr. Zulkifli",
-          text: "Guna rumus -b ± sqrt(b^2 - 4ac) / 2a",
-          timestamp: DateTime.now().subtract(const Duration(hours: 1)),
-        ),
+        ForumComment(id: "c1", author: "Dr. Zulkifli", text: "Guna rumus -b ± sqrt(b^2 - 4ac) / 2a", timestamp: DateTime.now()),
       ],
     ),
     ForumPost(
       id: "2",
-      author: "Ali bin Ahmad",
-      content: "Ada sesiapa nak buat study group untuk exam Biologi minggu depan?",
-      timestamp: DateTime.now().subtract(const Duration(minutes: 45)),
-      likeCount: 12,
+      author: "Mujahid",
+      content: "Quick Poll: Which subject is giving you the most trouble this semester?",
+      timestamp: DateTime.now().subtract(const Duration(hours: 2, minutes: 23)), // roughly 2:37 AM
+      likeCount: 8,
+      tag: "POLL",
+      isPoll: true,
+      pollOptions: ["Add Math", "Chemistry", "Physics"],
       comments: [],
     ),
   ];
 
-  // Logic: Filter posts based on search query
   List<ForumPost> get _filteredPosts {
-    if (_searchQuery.isEmpty) return _allPosts;
-    return _allPosts
-        .where((post) =>
-    post.content.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-        post.author.toLowerCase().contains(_searchQuery.toLowerCase()))
-        .toList();
+    List<ForumPost> posts = _allPosts;
+    if (_selectedCategory != "All") {
+      // Simulation: Academic matches posts with specific tags
+      if (_selectedCategory == "Academic") {
+        posts = posts.where((p) => p.tag == "HELP WANTED" || p.tag == "POLL").toList();
+      }
+    }
+    if (_searchQuery.isNotEmpty) {
+      posts = posts.where((p) => 
+        p.content.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+        p.author.toLowerCase().contains(_searchQuery.toLowerCase())
+      ).toList();
+    }
+    return posts;
   }
 
-  // Logic: Add new post
-  void _addPost() {
-    if (_postController.text
-        .trim()
-        .isEmpty) return;
-    setState(() {
-      _allPosts.insert(
-        0,
-        ForumPost(
-          id: DateTime
-              .now()
-              .millisecondsSinceEpoch
-              .toString(),
-          author: currentUserName,
-          content: _postController.text.trim(),
-          timestamp: DateTime.now(),
-          comments: [],
-        ),
-      );
-      _postController.clear();
-    });
-    FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Post berjaya dihantar!"),
-          backgroundColor: Colors.green),
-    );
-  }
-
-  // Logic: Delete post with confirmation
-  void _deletePost(String id) {
-    showDialog(
-      context: context,
-      builder: (context) =>
-          AlertDialog(
-            title: const Text("Padam Post"),
-            content: const Text("Adakah anda pasti mahu memadam post ini?"),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context),
-                  child: const Text("Batal")),
-              TextButton(
-                onPressed: () {
-                  setState(() => _allPosts.removeWhere((p) => p.id == id));
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text("Post dipadam.")));
-                },
-                child: const Text("Padam", style: TextStyle(color: Colors.red)),
-              ),
-            ],
-          ),
-    );
-  }
-
-  // Logic: Toggle Like
   void _toggleLike(ForumPost post) {
     setState(() {
       if (post.isLiked) {
@@ -189,165 +157,315 @@ class _ForumPageState extends State<ForumPage> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryPurple = Colors.deepPurple;
+    const primaryBlue = Color(0xFF2196F3);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FE),
-      appBar: AppBar(
-        title: const Text("Discussion Forum",
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        backgroundColor: primaryPurple,
-        centerTitle: true,
-        elevation: 0,
-        // The prompt asked for functional back button
-        leading: Navigator.canPop(context) ? IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ) : null,
-      ),
       body: Column(
         children: [
-          // 1. Search Bar
+          // 1. Blue Header Section
           Container(
-            padding: const EdgeInsets.all(12),
-            color: primaryPurple,
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _searchQuery = val),
-              decoration: InputDecoration(
-                hintText: "Cari soalan atau pengguna...",
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: EdgeInsets.zero,
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: BorderSide.none),
+            padding: const EdgeInsets.fromLTRB(20, 50, 20, 25),
+            decoration: const BoxDecoration(
+              color: primaryBlue,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(35),
+                bottomRight: Radius.circular(35),
               ),
             ),
-          ),
-
-          // 2. Create Post Section
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12, blurRadius: 4, offset: Offset(0, 2))
-              ],
-            ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _postController,
-                    decoration: const InputDecoration(
-                        hintText: "Apa soalan anda?", border: InputBorder.none),
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.maybePop(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 18),
+                      ),
+                    ),
+                    const Text(
+                      "COMMUNITY FORUM",
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                    const SizedBox(width: 40), 
+                  ],
                 ),
-                ElevatedButton(
-                  onPressed: _addPost,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryPurple,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                const SizedBox(height: 30),
+                const Text(
+                  "Connect & Share",
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 32),
+                ),
+                const Text(
+                  "4 ACTIVE TOPICS TODAY",
+                  style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                ),
+                const SizedBox(height: 25),
+                // Search Bar
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(30),
                   ),
-                  child: const Text("Post", style: TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) => setState(() => _searchQuery = val),
+                    decoration: const InputDecoration(
+                      hintText: "Search topics or students...",
+                      hintStyle: TextStyle(color: Colors.grey, fontSize: 14),
+                      prefixIcon: Icon(Icons.search, color: primaryBlue),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
 
-          // 3. Forum Feed
           Expanded(
-            child: _filteredPosts.isEmpty
-                ? const Center(child: Text("Tiada post ditemui."))
-                : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: _filteredPosts.length,
-              itemBuilder: (context, index) {
-                final post = _filteredPosts[index];
-                return _buildPostCard(post);
-              },
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              children: [
+                // 2. Trending Topics horizontal list
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    "TRENDING TOPICS",
+                    style: TextStyle(color: Colors.blue.shade900, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 1.2),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 40,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    itemCount: _trendingTopics.length,
+                    itemBuilder: (context, index) {
+                      final topic = _trendingTopics[index];
+                      return Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 15),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.blue.shade50),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(topic['icon'], size: 16, color: primaryBlue),
+                            const SizedBox(width: 8),
+                            Text(topic['title'], style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                const SizedBox(height: 25),
+
+                // 3. Category Filter Capsuls
+                SizedBox(
+                  height: 40,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    itemCount: _categories.length,
+                    itemBuilder: (context, index) {
+                      final cat = _categories[index];
+                      bool isSelected = _selectedCategory == cat;
+                      return GestureDetector(
+                        onTap: () => setState(() => _selectedCategory = cat),
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          padding: const EdgeInsets.symmetric(horizontal: 25),
+                          decoration: BoxDecoration(
+                            color: isSelected ? primaryBlue : Colors.blue.shade50.withOpacity(0.4),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            cat,
+                            style: TextStyle(
+                              color: isSelected ? Colors.white : Colors.blue.shade700,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // 4. Forum Posts Feed
+                ..._filteredPosts.map((post) => _buildPostCard(post)),
+              ],
             ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {},
+        backgroundColor: primaryBlue,
+        label: const Text("Start Topic", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        icon: const Icon(Icons.add_circle_outline, color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ),
+    );
+  }
+
+  Widget _buildPostCard(ForumPost post) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Stack(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: Colors.blue.shade50,
+                    child: Text(post.author[0], style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E88E5))),
+                  ),
+                  if (post.isVerified)
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: const Icon(Icons.stars_rounded, color: Colors.amber, size: 14),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(post.author, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                    Text(DateFormat('h:mm a').format(post.timestamp), style: const TextStyle(color: Colors.grey, fontSize: 11, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+              if (post.tag != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: post.tag == "POLL" ? Colors.blue.shade50 : Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    post.tag!,
+                    style: TextStyle(
+                      color: post.tag == "POLL" ? Colors.blue : Colors.redAccent,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            post.content,
+            style: const TextStyle(fontSize: 14, height: 1.5, color: Colors.black87, fontWeight: FontWeight.w500),
+          ),
+          
+          if (post.isPoll && post.pollOptions != null) ...[
+            const SizedBox(height: 20),
+            ...post.pollOptions!.map((opt) => Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade50.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: Colors.blue.shade50),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(opt, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
+                  const Icon(Icons.circle_outlined, size: 20, color: Colors.blue),
+                ],
+              ),
+            )),
+          ],
+
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              // Like action
+              _buildActionButton(
+                icon: post.isLiked ? Icons.favorite : Icons.favorite_border_rounded,
+                color: post.isLiked ? Colors.red : Colors.redAccent,
+                label: post.likeCount.toString(),
+                onTap: () => _toggleLike(post),
+              ),
+              const SizedBox(width: 15),
+              // Comment action
+              _buildActionButton(
+                icon: Icons.chat_bubble_outline_rounded,
+                color: Colors.black54,
+                label: post.comments.length.toString(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => ForumCommentsPage(post: post, currentUserName: currentUserName)),
+                  ).then((_) => setState(() {}));
+                },
+              ),
+              const Spacer(),
+              Icon(Icons.bookmark_border_rounded, color: Colors.grey.shade400, size: 22),
+              const SizedBox(width: 15),
+              Icon(Icons.share_outlined, color: Colors.grey.shade400, size: 22),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPostCard(ForumPost post) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildActionButton({required IconData icon, required Color color, required String label, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
           children: [
-            Row(
-              children: [
-                CircleAvatar(backgroundColor: Colors.deepPurple.shade100,
-                    child: Text(post.author[0])),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(post.author,
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text(DateFormat('hh:mm a, dd MMM').format(post.timestamp),
-                          style: const TextStyle(
-                              color: Colors.grey, fontSize: 11)),
-                    ],
-                  ),
-                ),
-                // Only owner can delete (logic simplified to match current user name)
-                if (post.author == currentUserName)
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.red),
-                    onPressed: () => _deletePost(post.id),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(post.content,
-                style: const TextStyle(fontSize: 15, height: 1.4)),
-            const SizedBox(height: 12),
-            const Divider(),
-            Row(
-              children: [
-                // Like Button
-                TextButton.icon(
-                  onPressed: () => _toggleLike(post),
-                  icon: Icon(
-                      post.isLiked ? Icons.favorite : Icons.favorite_border,
-                      color: post.isLiked ? Colors.red : Colors.grey),
-                  label: Text("${post.likeCount} Like",
-                      style: TextStyle(
-                          color: post.isLiked ? Colors.red : Colors.grey)),
-                ),
-                const SizedBox(width: 16),
-                // Comment Button
-                TextButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) =>
-                          ForumCommentsPage(
-                              post: post, currentUserName: currentUserName)),
-                    ).then((_) => setState(() {})); // Update when coming back
-                  },
-                  icon: const Icon(
-                      Icons.chat_bubble_outline, color: Colors.grey),
-                  label: Text("${post.comments.length} Komen",
-                      style: const TextStyle(color: Colors.grey)),
-                ),
-              ],
-            ),
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 6),
+            Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 13)),
           ],
         ),
       ),
@@ -363,8 +481,7 @@ class ForumCommentsPage extends StatefulWidget {
   final ForumPost post;
   final String currentUserName;
 
-  const ForumCommentsPage(
-      {super.key, required this.post, required this.currentUserName});
+  const ForumCommentsPage({super.key, required this.post, required this.currentUserName});
 
   @override
   State<ForumCommentsPage> createState() => _ForumCommentsPageState();
@@ -373,18 +490,12 @@ class ForumCommentsPage extends StatefulWidget {
 class _ForumCommentsPageState extends State<ForumCommentsPage> {
   final TextEditingController _commentController = TextEditingController();
 
-  // Logic: Add Comment
   void _addComment() {
-    if (_commentController.text
-        .trim()
-        .isEmpty) return;
+    if (_commentController.text.trim().isEmpty) return;
     setState(() {
       widget.post.comments.add(
         ForumComment(
-          id: DateTime
-              .now()
-              .millisecondsSinceEpoch
-              .toString(),
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
           author: widget.currentUserName,
           text: _commentController.text.trim(),
           timestamp: DateTime.now(),
@@ -394,139 +505,119 @@ class _ForumCommentsPageState extends State<ForumCommentsPage> {
     });
   }
 
-  // Logic: Edit Comment
-  void _editComment(int index) {
-    final TextEditingController editCtrl = TextEditingController(
-        text: widget.post.comments[index].text);
-    showDialog(
-      context: context,
-      builder: (context) =>
-          AlertDialog(
-            title: const Text("Edit Komen"),
-            content: TextField(controller: editCtrl,
-                decoration: const InputDecoration(hintText: "Tulis semula...")),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(context),
-                  child: const Text("Batal")),
-              TextButton(
-                onPressed: () {
-                  if (editCtrl.text
-                      .trim()
-                      .isNotEmpty) {
-                    setState(() =>
-                    widget.post.comments[index].text = editCtrl.text.trim());
-                  }
-                  Navigator.pop(context);
-                },
-                child: const Text("Simpan"),
-              ),
-            ],
-          ),
-    );
-  }
-
-  // Logic: Delete Comment
-  void _deleteComment(int index) {
-    setState(() => widget.post.comments.removeAt(index));
-  }
-
   @override
   Widget build(BuildContext context) {
+    const primaryBlue = Color(0xFF2196F3);
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Komen"),
-        backgroundColor: Colors.deepPurple,
-        foregroundColor: Colors.white,
+        title: const Text("Comments", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        elevation: 0.5,
+        centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
       ),
       body: Column(
         children: [
-          // Original Post Info
+          // Original Post Summary
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             width: double.infinity,
             color: Colors.white,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.post.author, style: const TextStyle(
-                    fontWeight: FontWeight.bold, color: Colors.deepPurple)),
-                const SizedBox(height: 4),
-                Text(widget.post.content, style: const TextStyle(fontSize: 16)),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: Colors.blue.shade50,
+                      child: Text(widget.post.author[0], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: primaryBlue)),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(widget.post.author, style: const TextStyle(fontWeight: FontWeight.w900, color: primaryBlue, fontSize: 16)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(widget.post.content, style: const TextStyle(fontSize: 15, color: Colors.black87, height: 1.5)),
               ],
             ),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, thickness: 0.5),
 
           // Comments List
           Expanded(
             child: widget.post.comments.isEmpty
-                ? const Center(child: Text("Belum ada komen lagi."))
+                ? const Center(child: Text("No comments yet.", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w500)))
                 : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: widget.post.comments.length,
-              itemBuilder: (context, index) {
-                final comment = widget.post.comments[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    title: Text(comment.author, style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.bold)),
-                    subtitle: Text(comment.text),
-                    trailing: comment.author == widget.currentUserName
-                        ? PopupMenuButton<String>(
-                      onSelected: (val) {
-                        if (val == 'edit') _editComment(index);
-                        if (val == 'delete') _deleteComment(index);
-                      },
-                      itemBuilder: (context) =>
-                      [
-                        const PopupMenuItem(value: 'edit', child: Text("Edit")),
-                        const PopupMenuItem(value: 'delete',
-                            child: Text(
-                                "Padam", style: TextStyle(color: Colors.red))),
-                      ],
-                    )
-                        : null,
+                    padding: const EdgeInsets.all(20),
+                    itemCount: widget.post.comments.length,
+                    itemBuilder: (context, index) {
+                      final comment = widget.post.comments[index];
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 18),
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.blue.shade50),
+                          boxShadow: [
+                            BoxShadow(color: Colors.black.withOpacity(0.01), blurRadius: 10, offset: const Offset(0, 4))
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(comment.author, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.black87)),
+                            const SizedBox(height: 8),
+                            Text(comment.text, style: const TextStyle(fontSize: 14, color: Colors.black54, height: 1.4)),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
 
           // Input Field
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               color: Colors.white,
-              boxShadow: [
-                BoxShadow(color: Colors.black12,
-                    blurRadius: 4,
-                    offset: const Offset(0, -2))
-              ],
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 15, offset: const Offset(0, -5))],
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _commentController,
-                    decoration: InputDecoration(
-                      hintText: "Tulis komen anda...",
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(25)),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16),
+            child: SafeArea(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 25),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: TextField(
+                        controller: _commentController,
+                        decoration: const InputDecoration(
+                          hintText: "Add a comment...",
+                          border: InputBorder.none,
+                          hintStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.send, color: Colors.deepPurple),
-                  onPressed: _addComment,
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  GestureDetector(
+                    onTap: _addComment,
+                    child: const CircleAvatar(
+                      radius: 25,
+                      backgroundColor: primaryBlue,
+                      child: Icon(Icons.send_rounded, color: Colors.white, size: 22),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

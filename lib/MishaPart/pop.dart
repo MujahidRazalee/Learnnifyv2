@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'login_page.dart';
+import '../BalqisP/login_page.dart';
 
 class PopScreen extends StatefulWidget {
   const PopScreen({super.key});

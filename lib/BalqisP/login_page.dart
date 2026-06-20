@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import '../BalqisP/auth_service.dart';
+import 'auth_service.dart';
 import 'register_page.dart';
-import 'main_navigation.dart';
-import 'tutor_model.dart' as model;
+import '../MishaPart/main_navigation.dart';
+import '../MishaPart/tutor_model.dart' as model;
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});

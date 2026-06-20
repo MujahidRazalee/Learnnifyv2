@@ -4,8 +4,8 @@ import '../MujaPart/notification_page.dart';
 import '../MujaPart/settings_page.dart';
 import 'account_details_page.dart';
 import 'help_support_page.dart';
-import 'login_page.dart';
-import '../BalqisP/chat_forum_page.dart';
+import '../BalqisP/login_page.dart';
+import '../ZamirPart/forum_page.dart';
 import '../ZamirPart/progress_tracking.dart';
 
 class UserProfilePage extends StatefulWidget {
@@ -287,7 +287,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
             Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => const ChatForumPage()));
+                    builder: (context) => const ForumPage()));
           }),
           _buildMenuItem(theme, Icons.notifications_none_rounded, 'Notifications', () {
             Navigator.push(

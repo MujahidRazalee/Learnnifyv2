@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../BalqisP/auth_service.dart';
-import 'main_navigation.dart';
-import 'tutor_model.dart' as model;
+import 'auth_service.dart';
+import '../MishaPart/main_navigation.dart';
+import '../MishaPart/tutor_model.dart' as model;
 import 'package:intl/intl.dart';
 
 class RegisterPage extends StatefulWidget {
